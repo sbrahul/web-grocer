@@ -1,0 +1,10 @@
+services:
+  ngin-srv:
+    image: grocer-uwsgi
+    ports: 
+      - "9876:9876"
+      - "80:80"
+    volumes:
+      - ./site-data:/usr/share/nginx/html:ro
+      - ./groceries-py:/root/groceries-py:rw
+      - ./certs:/usr/share/nginx/certs:ro
