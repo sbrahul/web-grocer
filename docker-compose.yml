@@ -8,3 +8,4 @@ services:
       - ./site-data:/usr/share/nginx/html:ro
       - ./groceries-py:/root/groceries-py:rw
       - ./certs:/usr/share/nginx/certs:ro
+      - ./nginxlogs:/var/log/nginx:rw
