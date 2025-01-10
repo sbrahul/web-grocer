@@ -1,3 +1,4 @@
 /site-data/.well-known
 /certs
 /nginxlogs/*
+groceries-py/groceries.db
