@@ -70,11 +70,15 @@
                 });
 
                 const result = await response.json();
-                //if (!response.ok) {
-                    document.getElementById('apiResult').textContent = result.Error;
-                //}
+                if (result.Error === 'None') {
+                    alert('Item added successfully');
+                    // Clear the form
+                    e.target.reset();
+                } else {
+                    alert('Error: ' + result.Error);
+                }
             } catch (error) {
-                document.getElementById('apiResult').textContent = error;
+                alert('Error: ' + error);
             }
         });
     </script>

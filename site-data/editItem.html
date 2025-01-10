@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Grocery Item</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+</head>
+<body>
+    <div class="container mt-5">
+        <h2>Edit Grocery Item</h2>
+        <form id="editForm">
+            <input type="hidden" id="num" name="num">
+            <div class="form-group">
+                <label for="name">Name:</label>
+                <input type="text" id="name" name="name" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label for="brand">Brand:</label>
+                <input type="text" id="brand" name="brand" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label for="cost">Cost:</label>
+                <input type="text" id="cost" name="cost" class="form-control">
+            </div>
+            <div class="form-group">
+                <label for="qty">Quantity:</label>
+                <input type="text" id="qty" name="qty" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label for="shop">Shop:</label>
+                <input type="text" id="shop" name="shop" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label for="location">Location:</label>
+                <input type="text" id="location" name="location" class="form-control" readonly>
+            </div>
+            <div class="form-group">
+                <label for="last_upd">Last Updated:</label>
+                <input type="date" id="last_upd" name="last_upd" class="form-control">
+            </div>
+            <button type="submit" class="btn btn-primary">Update Item</button>
+        </form>
+        <div id="error" class="error mt-3"></div>
+    </div>
+
+    <script>
+    async function fetchItemDetails(num) {
+        try {
+            const res = await fetch('/GetItemByNum?num=' + num);
+            const data = await res.json();
+            if(!res.ok) throw new Error(data.Error || 'Error fetching item');
+            document.getElementById('num').value = data.num;
+            document.getElementById('name').value = data.name;
+            document.getElementById('brand').value = data.brand;
+            document.getElementById('cost').value = data.cost;
+            document.getElementById('qty').value = data.qty;
+            document.getElementById('shop').value = data.shop;
+            document.getElementById('location').value = data.location;
+            
+            // Convert DD/MM/YYYY to YYYY-MM-DD
+            const [day, month, year] = data.last_upd.split('/');
+            const formattedDate = `${year}-${month}-${day}`;
+            document.getElementById('last_upd').value = formattedDate;
+        } catch (err) {
+            document.getElementById('error').textContent = err.message;
+        }
+    }
+
+    document.getElementById('editForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(e.target);
+        try {
+            let resp = await fetch('/UpdateItem', {
+                method: 'POST',
+                body: formData
+            });
+            let data = await resp.json();
+            if(!resp.ok) throw new Error(data.Error || 'Update error');
+            alert('Item updated successfully');
+            window.location.href = '/';
+        } catch(err) {
+            document.getElementById('error').textContent = err.message;
+        }
+    });
+
+    (function init(){
+        const urlParams = new URLSearchParams(window.location.search);
+        const num = urlParams.get('num');
+        if(num) fetchItemDetails(num);
+    })();
+    </script>
+</body>
+</html>

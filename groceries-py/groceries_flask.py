@@ -101,8 +101,17 @@ def GetAll():
     for row in rows:
         normalized_qty = row[COL_QTY]/1000 if row[COL_QTY] > 25 else row[COL_QTY]
         c_q = row[COL_COST]/normalized_qty
-        data.append({'name': row[COL_NAME], 'brand': row[COL_BRAND], 'cost': row[COL_COST], 'qty': row[COL_QTY],
-                     'shop': row[COL_SHOP], 'location': row[COL_LOC], 'cost_qty': round(c_q, 2), 'last_upd': row[COL_LAST_UPD]})
+        data.append({
+            'num': row[COL_NUM],
+            'name': row[COL_NAME],
+            'brand': row[COL_BRAND],
+            'cost': row[COL_COST],
+            'qty': row[COL_QTY],
+            'shop': row[COL_SHOP],
+            'location': row[COL_LOC],
+            'cost_qty': round(c_q, 2),
+            'last_upd': row[COL_LAST_UPD]
+        })
     # print(f"name = {row[1]}, cost = {row[2]}, shop = {row[3]}, location = {row[4]}")
 
     # Return JSON response
@@ -129,12 +138,50 @@ def GetItems():
     for row in rows:
         normalized_qty = row[COL_QTY]/1000 if row[COL_QTY] > 100 else row[COL_QTY]
         c_q = row[COL_COST]/normalized_qty
-        data.append({'name': row[COL_NAME], 'brand': row[COL_BRAND], 'cost': row[COL_COST], 'qty': row[COL_QTY],
-                     'shop': row[COL_SHOP], 'location': row[COL_LOC], 'cost_qty': round(c_q, 2), 'last_upd': row[COL_LAST_UPD]})
+        data.append({
+            'num': row[COL_NUM],
+            'name': row[COL_NAME],
+            'brand': row[COL_BRAND],
+            'cost': row[COL_COST],
+            'qty': row[COL_QTY],
+            'shop': row[COL_SHOP],
+            'location': row[COL_LOC],
+            'cost_qty': round(c_q, 2),
+            'last_upd': row[COL_LAST_UPD]
+        })
         # print(f"name = {row[1]}, cost = {row[2]}, shop = {row[3]}, location = {row[4]}")
 
     # Return JSON response
     return Itemify(data)
+
+
+@app.route('/GetItemByNum')
+def GetItemByNum():
+    num_str = request.args.get('num')
+    if not num_str:
+        return Errorify("num parameter missing"), 400
+    try:
+        num_val = int(num_str)
+    except:
+        return Errorify("Invalid num"), 400
+    try:
+        with sqlite3.connect('groceries.db') as conn:
+            cursor = conn.execute("SELECT * FROM ItemsTable WHERE num=?", (num_val,))
+            row = cursor.fetchone()
+            if not row:
+                return Errorify(f"No item with num={num_val}"), 404
+            return jsonify({
+                'num': row[COL_NUM],
+                'name': row[COL_NAME],
+                'brand': row[COL_BRAND],
+                'cost': row[COL_COST],
+                'qty': row[COL_QTY],
+                'shop': row[COL_SHOP],
+                'location': row[COL_LOC],
+                'last_upd': row[COL_LAST_UPD]
+            })
+    except Exception as e:
+        return Errorify(str(e)), 500
 
 
 @app.route('/AddNewItem', methods=['POST'])
@@ -201,47 +248,54 @@ def SetItem():
     except Exception as e:
         return Errorify(e.message), 500
 
-#@app.route('/UpdateItem', methods=['POST'])
+def UpdateDBSqlite(num, cost, last_upd) -> None:
+    try:
+        with sqlite3.connect('groceries.db') as conn:
+            conn.execute("UPDATE ItemsTable SET cost=?, last_upd=? WHERE num=?", 
+                       (cost, last_upd, num))
+            conn.commit()
+    except Exception as e:
+        raise DbException(f'{str(e)}', 500)
+
+@app.route('/UpdateItem', methods=['POST'])
 def UpdateItem():
     # Save the values
     num = request.form.get('num')
     cost = request.form.get('cost')
-    qty = request.form.get('qty')
     last_upd = request.form.get('last_upd')
 
-    if not all([num, cost, qty, last_upd]):
+    if not all([num, cost, last_upd]):
         return Errorify('Missing params'), 400
-    if not bool(re.match(r"\d{2}/\d{2}/\d{4}")):
-            raise ValueError
 
     try:
-        cost = float(cost)
-        qty = int(qty)
         num = int(num)
-        if cost <= 0 or qty <= 0 or num <=0:
+        cost = float(cost)
+        if cost <= 0:
             raise ValueError
+        # Convert YYYY-MM-DD to DD/MM/YYYY
+        date_result = re.match(r"(\d{4})-(\d{2})-(\d{2})", last_upd)
+        if not bool(date_result):
+            raise ValueError
+        last_upd = f"{date_result.group(3)}/{date_result.group(2)}/{date_result.group(1)}"
     except:
-        return Errorify('cost, qty or num is not a valid value'), 400
+        return Errorify('Invalid num, cost or date format'), 400
 
-    # First search if item already present
     try:
-        existing = ReadDBSqlite(READ_EXACT, num)
-        if len(existing) == 0:
-            return Errorify(f'Item with num {num} not found'), 400
-        elif len(existing) != 1:
-            return Errorify(f'More than one item found with {num}'), 500
-        (e_num, e_name, e_cost, e_qty, e_shop, e_location, e_last_upd) = existing[0]
-        # Check if cost and qty is same
-        if e_qty == qty and e_cost == cost and e_last_upd == last_upd:
-            return Errorify(f"No change in cost for item {e_num} {e_cost} {e_qty}"), 409
+        with sqlite3.connect('groceries.db') as conn:
+            cursor = conn.execute("SELECT * FROM ItemsTable WHERE num=?", (num,))
+            row = cursor.fetchone()
+            if not row:
+                return Errorify(f'Item with num {num} not found'), 404
+            
+            if row[COL_COST] == cost and row[COL_LAST_UPD] == last_upd:
+                return Errorify(f"No change in cost for item {num}"), 409
 
-        # Insert into DB
-        UpdateDBSqlite(num, cost, last_upd)
-        print(f'{e_name} {cost} {qty} {last_upd}')
-
-        return Errorify('None')
+            UpdateDBSqlite(num, cost, last_upd)
+            return Errorify('None')
     except DbException as e:
-        return Errorify(e.message, e.httpError)
+        return Errorify(e.message), e.httpError
+    except Exception as e:
+        return Errorify(str(e)), 500
 
 def CreateTable() -> None:
     # Check for table. If doesnt exist, create
