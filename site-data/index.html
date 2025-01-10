@@ -6,31 +6,7 @@
 <title>Grocery Item Details</title>
 <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.11/css/dataTables.bootstrap4.min.css">
-<style>
-  body {
-    padding-top: 20px;
-    padding-bottom: 10px;
-  }
-  #itemInput {
-    margin-bottom: 5px;
-  }
-  #searchBtn {
-    margin-bottom: 15px;
-  }
-  .error {
-    color: red;
-    margin-bottom: 10px;
-  }
-  /* Responsive styling */
-  @media (max-width: 768px) {
-    .container {
-      padding: 0 15px;
-    }
-    h2 {
-      font-size: 24px;
-    }
-  }
-</style>
+<link rel="stylesheet" href="styles.css">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
@@ -97,7 +73,7 @@ async function fetchItems() {
             var items = data.Items;
             for (var i = 0; i < items.length; i++) {
                 table.row.add([
-                 i + 1, // row number
+                 items[i].num,
                  items[i].name,
                  items[i].brand,
                  items[i].cost,
@@ -108,6 +84,13 @@ async function fetchItems() {
                  items[i].last_upd
                  ]).draw(false);
             }
+            // Add a row click event
+            $('#groceryTable tbody').off('click').on('click','tr',function(){
+                let rowData = table.row(this).data();
+                if (rowData) {
+                    window.location.href = './editItem.html?num=' + rowData[0];
+                }
+            });
         } else {
             document.getElementById('error').textContent = "No items to display";
         }
