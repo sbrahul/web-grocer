@@ -51,7 +51,7 @@
 </script>
 <script>
 async function fetchItems() {
-    var itemName = document.getElementById('itemInput').value;
+    var itemName = document.getElementById('itemInput').value.trim();
     var queryUrl = '/GetItems?name=' + encodeURIComponent(itemName);
     // Clear previous error message
     document.getElementById('error').textContent = "";

@@ -136,7 +136,7 @@ def GetItems():
         return Errorify('No such items found'), 400
     data = []
     for row in rows:
-        normalized_qty = row[COL_QTY]/1000 if row[COL_QTY] > 100 else row[COL_QTY]
+        normalized_qty = row[COL_QTY]/1000 if row[COL_QTY] > 25 else row[COL_QTY]
         c_q = row[COL_COST]/normalized_qty
         data.append({
             'num': row[COL_NUM],
@@ -194,13 +194,13 @@ def SetItem():
         return Errorify("Invalid json request"), 400
 
     # Save the values
-    name = data.get('name')
-    brand = data.get('brand')
-    cost = data.get('cost')
-    qty = data.get('qty')
-    shop = data.get('shop')
-    location = data.get('location')
-    last_upd = data.get('last_upd')
+    name = data.get('name').trim()
+    brand = data.get('brand').trim()
+    cost = data.get('cost').trim()
+    qty = data.get('qty').trim()
+    shop = data.get('shop').trim()
+    location = data.get('location').trim()
+    last_upd = data.get('last_upd').trim()
 
     if not all([name, brand, cost, qty, shop, location, last_upd]):
         ret_err = Errorify(f'Missing {name} {brand} {cost} {qty} {shop} {location} {last_upd}'), 400
