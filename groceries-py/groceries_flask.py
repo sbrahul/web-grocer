@@ -1,7 +1,8 @@
-from flask import Flask, jsonify, request
 import sqlite3
 import re
 import logging
+from logging.handlers import RotatingFileHandler
+from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
@@ -194,13 +195,13 @@ def SetItem():
         return Errorify("Invalid json request"), 400
 
     # Save the values
-    name = data.get('name').trim()
-    brand = data.get('brand').trim()
-    cost = data.get('cost').trim()
-    qty = data.get('qty').trim()
-    shop = data.get('shop').trim()
-    location = data.get('location').trim()
-    last_upd = data.get('last_upd').trim()
+    name = data.get('name').strip()
+    brand = data.get('brand').strip()
+    cost = data.get('cost').strip()
+    qty = data.get('qty').strip()
+    shop = data.get('shop').strip()
+    location = data.get('location').strip()
+    last_upd = data.get('last_upd').strip()
 
     if not all([name, brand, cost, qty, shop, location, last_upd]):
         ret_err = Errorify(f'Missing {name} {brand} {cost} {qty} {shop} {location} {last_upd}'), 400
@@ -217,8 +218,9 @@ def SetItem():
         last_upd=f"{date_result.group(3)}/{date_result.group(2)}/{date_result.group(1)}"
     except:
         return Errorify('cost, qty or date is not a valid value'), 400
-    name = name.lower()[:NAME_MAX_LEN] + \
-        '..' if len(name) > NAME_MAX_LEN else name.lower()
+    if len(name) > NAME_MAX_LEN:
+        name = name[:NAME_MAX_LEN] + '..'
+    name = name.lower()
     shop = shop.lower()
     location = location.lower()
     brand = brand.lower()
@@ -314,6 +316,12 @@ def CreateTable() -> None:
 
 
 if __name__ == '__main__':
-    logging.basicConfig(level=logging.DEBUG)
+    log_file = 'grocer_py.log'
+    handler = RotatingFileHandler(
+        log_file, maxBytes=5 * 1024 * 1024, backupCount=3
+    )
+    handler.setLevel(logging.DEBUG)
+    app.logger.addHandler(handler)
+    app.logger.setLevel(logging.DEBUG)
     app.run()
 

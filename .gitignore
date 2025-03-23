@@ -2,3 +2,4 @@
 /certs
 /nginxlogs/*
 groceries-py/groceries.db
+grocer_py.log
