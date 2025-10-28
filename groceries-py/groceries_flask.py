@@ -195,12 +195,12 @@ def SetItem():
         return Errorify("Invalid json request"), 400
 
     # Save the values
-    name = data.get('name').strip()
-    brand = data.get('brand').strip()
+    name = data.get('name').lower().strip()
+    brand = data.get('brand').lower().strip()
     cost = data.get('cost').strip()
     qty = data.get('qty').strip()
-    shop = data.get('shop').strip()
-    location = data.get('location').strip()
+    shop = data.get('shop').lower().strip()
+    location = data.get('location').lower().strip()
     last_upd = data.get('last_upd').strip()
 
     if not all([name, brand, cost, qty, shop, location, last_upd]):
